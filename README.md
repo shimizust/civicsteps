@@ -54,7 +54,7 @@ npm run ingest -- --limit=40         # pull real data (Congress.gov falls back t
 npm run dev
 ```
 
-Sign-in uses magic links. Locally they land in Mailpit at http://127.0.0.1:54324.
+Sign-in supports Google OAuth and email magic links. Locally, magic links land in Mailpit at http://127.0.0.1:54324 without extra setup. To test Google sign-in locally, create a Web OAuth 2.0 client in Google Cloud Console with authorized redirect URI `http://localhost:54321/auth/v1/callback`, put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, set `enabled = true` under `[auth.external.google]` in `supabase/config.toml`, and restart Supabase (`npx supabase stop && npx supabase start`).
 
 Useful commands:
 
@@ -101,11 +101,12 @@ Free tiers of Supabase and Vercel are enough for a personal or small instance. T
    npx supabase projects api-keys --project-ref <ref>
    ```
    In Auth → URL Configuration, set the Site URL to your app's URL and add `<your-site>/auth/callback` as a redirect URL. Don't run `supabase config push`, because `supabase/config.toml` holds localhost settings.
-2. **App.** Import the repo on Vercel (or `npx vercel link && npx vercel git connect`) and add the variables from `.env.example` for Production. Pushes to `main` then deploy automatically.
-3. **Nightly jobs.** Add GitHub secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`, `API_DATA_GOV_KEY`, `OPENSTATES_API_KEY` (and `RESEND_API_KEY` for emails), and variables `SITE_URL` and `EMAIL_FROM`. `.github/workflows/ingest.yml` then runs ingestion and email alerts nightly; it skips itself until the secrets exist. For a first load: `gh workflow run ingest.yml -f args="--limit=40 --wait"`.
-4. **Optional:** to backfill a new user's state immediately, create a fine-grained GitHub token with "Actions: write" on the repo and set `INGEST_DISPATCH_TOKEN` and `INGEST_DISPATCH_REPO` on the app.
+2. **Google sign-in (optional).** In Google Cloud Console, create a Web OAuth 2.0 client with authorized redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`. In Supabase under **Authentication → Sign In / Providers → Google**, enable Google and paste the Client ID and Client Secret, and make sure `<your-site>/auth/callback` is listed in **Redirect URLs**.
+3. **App.** Import the repo on Vercel (or `npx vercel link && npx vercel git connect`) and add the variables from `.env.example` for Production. Pushes to `main` then deploy automatically.
+4. **Nightly jobs.** Add GitHub secrets `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`, `API_DATA_GOV_KEY`, `OPENSTATES_API_KEY` (and `RESEND_API_KEY` for emails), and variables `SITE_URL` and `EMAIL_FROM`. `.github/workflows/ingest.yml` then runs ingestion and email alerts nightly; it skips itself until the secrets exist. For a first load: `gh workflow run ingest.yml -f args="--limit=40 --wait"`.
+5. **Optional:** to backfill a new user's state immediately, create a fine-grained GitHub token with "Actions: write" on the repo and set `INGEST_DISPATCH_TOKEN` and `INGEST_DISPATCH_REPO` on the app.
 
-Supabase's built-in email only delivers magic links to members of your Supabase organization, a few per hour. To let anyone sign in, configure custom SMTP (for example Resend) under Auth → SMTP Settings.
+Google sign-in lets anyone create an account and sign in without custom SMTP. Supabase's built-in email only delivers magic links to members of your Supabase organization, a few per hour, so to let anyone sign in with email links, configure custom SMTP (for example Resend) under Auth → SMTP Settings.
 
 ## Layout
 
