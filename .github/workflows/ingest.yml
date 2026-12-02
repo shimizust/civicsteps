@@ -46,6 +46,8 @@ jobs:
       - if: steps.cfg.outputs.ok == 'true'
         run: npm ci
       - if: steps.cfg.outputs.ok == 'true'
+        run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+      - if: steps.cfg.outputs.ok == 'true'
         run: npm run ingest -- ${{ inputs.args }}
       - if: steps.cfg.outputs.ok == 'true'
         run: npm run notify

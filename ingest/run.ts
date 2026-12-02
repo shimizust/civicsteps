@@ -4,7 +4,7 @@
  *   npm run ingest                         # everything
  *   npm run ingest -- --only=federalregister,analyze --limit=20 --wait
  *   npm run ingest -- --only=analyze --reanalyze --wait   # re-run active items analyzed by an older prompt
- *   npm run ingest -- --only=openstates,legistar,locations,analyze --new-areas-only --wait   # just backfill new areas
+ *   npm run ingest -- --only=openstates,legistar,civicplus,locations,analyze --new-areas-only --wait   # just backfill new areas
  *
  * Areas are pulled in on demand: state bills for states users have saved, council items for cities in
  * legistar.config.ts. The first time a state or city is ingested it is backfilled (as far back as feeds show
@@ -28,6 +28,7 @@ import { fetchOpenCommentPeriods } from "./federalRegister";
 import { fetchBillDetail, fetchUpdatedBills, normalizeCongressBill } from "./congress";
 import { ACTIVE_DAYS, ENACTED_DAYS, fetchStateBills } from "./openstates";
 import { fetchCityMatters, fetchCouncilMembers } from "./legistar";
+import { fetchSaratogaItems, fetchSaratogaMembers } from "./saratoga";
 import { citySourceScope, LOCAL_SOURCES, stateScope } from "./legistar.config";
 import { estimateCost, type UsageTotals } from "./cost";
 
@@ -82,7 +83,7 @@ async function upsertOfficials(rows: OfficialRow[]) {
  * never get them; council turnover is picked up the same way.
  */
 async function syncCouncil(src: (typeof LOCAL_SOURCES)[number]) {
-  const council = await fetchCouncilMembers(src);
+  const council = src.provider === "civicplus" ? await fetchSaratogaMembers() : await fetchCouncilMembers(src);
   if (!council.length) return;
   await upsertOfficials(council);
 
@@ -269,12 +270,14 @@ async function ingestStates() {
   }
 }
 
-/** Council items for each configured Legistar city; a city's first run also loads its council and backfills. */
+/** Council items for each configured city; a city's first run also loads its council and backfills. */
 async function ingestCities() {
-  if (!should("legistar")) return;
-  const covered = await loadCovered(LOCAL_SOURCES.map(citySourceScope));
+  const sources = LOCAL_SOURCES.filter((src) => should(src.provider ?? "legistar"));
+  if (!sources.length) return;
+  const covered = await loadCovered(sources.map(citySourceScope));
   if (!covered && NEW_AREAS_ONLY) return;
-  for (const src of LOCAL_SOURCES) {
+  for (const src of sources) {
+    const provider = src.provider ?? "legistar";
     const scope = citySourceScope(src);
     const isNew = !!covered && !covered.has(scope);
     if (NEW_AREAS_ONLY && !isNew) continue;
@@ -293,13 +296,14 @@ async function ingestCities() {
     }
     let fetchedCount = 0;
     const failure = await runSource(
-      `legistar ${src.client}${isNew ? " (backfill)" : ""}`,
+      `${provider} ${src.client}${isNew ? " (backfill)" : ""}`,
       async () => {
-        const items = await fetchCityMatters(src, isNew ? daysAgo(CITY_BACKFILL_DAYS) : since);
+        const cutoff = isNew ? daysAgo(CITY_BACKFILL_DAYS) : since;
+        const items = provider === "civicplus" ? await fetchSaratogaItems(cutoff) : await fetchCityMatters(src, cutoff);
         fetchedCount = items.length;
         return items;
       },
-      "legistar",
+      provider,
     );
     if (isNew) await recordBackfill(scope, failure, fetchedCount);
   }
@@ -426,8 +430,8 @@ async function submitBatch(items: AnalyzableItem[], model: string, label: string
   log(`${label}: submitted ${items.length} items to ${model} (batch ${batchId})`);
 }
 
-const FETCH_SOURCES = ["federalregister", "congress", "openstates", "legistar"] as const;
-const PENDING_SOURCES = ["federalregister", "congress", "openstates", "legistar", "regulations", "curated"] as const;
+const FETCH_SOURCES = ["federalregister", "congress", "openstates", "legistar", "civicplus"] as const;
+const PENDING_SOURCES = ["federalregister", "congress", "openstates", "legistar", "civicplus", "regulations", "curated"] as const;
 
 async function queryPending<T>(runQuery: (source: string | null, limit: number) => Promise<T[]>, filter?: (row: T) => boolean): Promise<T[]> {
   const keep = (rows: T[]) => (filter ? rows.filter(filter) : rows);
@@ -536,7 +540,7 @@ function backfillItems(area: Backfill) {
   const city = LOCAL_SOURCES.find((src) => citySourceScope(src) === area.scope);
   const state = area.scope.slice("state:".length);
   return {
-    source: city ? "legistar" : "openstates",
+    source: city ? (city.provider ?? "legistar") : "openstates",
     jurisdiction: city?.jurisdictionId ?? `ocd-division/country:us/state:${state.toLowerCase()}`,
     dates: city
       ? `last_action_at.gte.${cutoff(CITY_BACKFILL_DAYS)}`

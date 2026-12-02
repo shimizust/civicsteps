@@ -1,9 +1,10 @@
 /**
- * Cities whose council data is pulled from the Legistar Web API (https://webapi.legistar.com).
+ * Configured city sources. Legistar clients use the Legistar Web API by default.
  * `client` is the subdomain of the city's Legistar site, e.g. seattle.legistar.com → "seattle".
  * Add your city here, then run `npm run gen:seed` and `npm run db:reset`.
  */
 export type LocalSource = {
+  provider?: "legistar" | "civicplus";
   client: string;
   name: string;
   state: string;
@@ -14,6 +15,11 @@ export type LocalSource = {
 
 const seattlePhotos = "https://www.seattle.gov/images/Council/Citywide%20Circle%20Headshots/";
 const sunnyvalePhotos = "https://images.clubexpress.com/604588/graphics/";
+
+export const SARATOGA = {
+  provider: "civicplus", client: "saratoga", name: "Saratoga", state: "CA",
+  jurisdictionId: "ocd-division/country:us/state:ca/place:saratoga",
+} as const satisfies LocalSource;
 
 export const LOCAL_SOURCES: LocalSource[] = [
   {
@@ -51,8 +57,9 @@ export const LOCAL_SOURCES: LocalSource[] = [
       943: sunnyvalePhotos + "Eileen_Le_2022_1481755288.png",
     },
   },
+  SARATOGA,
 ];
 
 /** ingest_coverage scopes: which areas have had their recent history backfilled. */
 export const stateScope = (state: string) => `state:${state.toUpperCase()}`;
-export const citySourceScope = (src: LocalSource) => `legistar:${src.client}`;
+export const citySourceScope = (src: LocalSource) => `${src.provider ?? "legistar"}:${src.client}`;

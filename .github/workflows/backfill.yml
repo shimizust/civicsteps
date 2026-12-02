@@ -37,6 +37,8 @@ jobs:
           cache: npm
       - if: steps.cfg.outputs.ok == 'true'
         run: npm ci
+      - if: steps.cfg.outputs.ok == 'true'
+        run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
       # --wait so the new bills are analyzed (and show in feeds) in this run rather than tomorrow night's.
       - if: steps.cfg.outputs.ok == 'true'
-        run: npm run ingest -- --only=openstates,legistar,locations,analyze --new-areas-only --wait
+        run: npm run ingest -- --only=openstates,legistar,civicplus,locations,analyze --new-areas-only --wait

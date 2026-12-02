@@ -77,12 +77,12 @@ describe("citySupportFor", () => {
     expect(citySupportFor(["ocd-division/country:us/state:ca/place:san_francisco"])).toEqual({
       supported: false,
       place: "San Francisco",
-      supportedCities: ["Seattle", "Sunnyvale"],
+      supportedCities: ["Seattle", "Sunnyvale", "Saratoga"],
     });
     expect(citySupportFor(["ocd-division/country:us/state:co/place:denver"])).toEqual({
       supported: false,
       place: "Denver",
-      supportedCities: ["Seattle", "Sunnyvale"],
+      supportedCities: ["Seattle", "Sunnyvale", "Saratoga"],
     });
   });
 
@@ -90,7 +90,7 @@ describe("citySupportFor", () => {
     expect(citySupportFor(["ocd-division/country:us", "ocd-division/country:us/state:wa/county:king"])).toEqual({
       supported: false,
       place: null,
-      supportedCities: ["Seattle", "Sunnyvale"],
+      supportedCities: ["Seattle", "Sunnyvale", "Saratoga"],
     });
   });
 });

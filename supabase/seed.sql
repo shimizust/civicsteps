@@ -82,10 +82,12 @@ on conflict (slug) do update set name = excluded.name, description = excluded.de
 insert into jurisdictions (id, level, name, state) values
   ('ocd-division/country:us', 'federal', 'United States', null),
   ('ocd-division/country:us/state:wa/place:seattle', 'city', 'Seattle', 'WA'),
-  ('ocd-division/country:us/state:ca/place:sunnyvale', 'city', 'Sunnyvale', 'CA')
+  ('ocd-division/country:us/state:ca/place:sunnyvale', 'city', 'Sunnyvale', 'CA'),
+  ('ocd-division/country:us/state:ca/place:saratoga', 'city', 'Saratoga', 'CA')
 on conflict (id) do nothing;
 
 insert into local_sources (id, jurisdiction_id, name) values
   ('seattle', 'ocd-division/country:us/state:wa/place:seattle', 'Seattle'),
-  ('sunnyvaleca', 'ocd-division/country:us/state:ca/place:sunnyvale', 'Sunnyvale')
+  ('sunnyvaleca', 'ocd-division/country:us/state:ca/place:sunnyvale', 'Sunnyvale'),
+  ('saratoga', 'ocd-division/country:us/state:ca/place:saratoga', 'Saratoga')
 on conflict (id) do nothing;

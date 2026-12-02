@@ -53,7 +53,7 @@ export function citySupportFor(jurisdictionIds: string[]): CitySupport {
 }
 
 export function areaScopeKind(area: Pick<AreaProgressRow, "scope" | "kind">): CoverageScopeKind {
-  return area.kind ?? (area.scope.startsWith("legistar:") ? "city" : "state");
+  return area.kind ?? (area.scope.startsWith("state:") ? "state" : "city");
 }
 
 export function areaPhase(area: Pick<AreaProgressRow, "backfilled_at" | "progress" | "progress_at">, now: number): AreaPhase {

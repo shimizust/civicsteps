@@ -37,13 +37,13 @@ Without `ANTHROPIC_API_KEY` everything still works: items are tagged with keywor
 | Federal bills | [Congress.gov API](https://api.congress.gov/) | [api.data.gov](https://api.data.gov/signup/) |
 | Federal comment periods | [Federal Register API](https://www.federalregister.gov/developers) | none |
 | State legislators and bills | [Open States](https://open.pluralpolicy.com/) | free key |
-| City council | [Legistar Web API](https://webapi.legistar.com/) for cities in `ingest/legistar.config.ts` | none |
+| City council | [Legistar Web API](https://webapi.legistar.com/) for Seattle and Sunnyvale, [Agenda Center](https://www.saratoga.ca.us/AgendaCenter/City-Council-13) and the [city roster](https://www.saratoga.ca.us/241/City-Council) for Saratoga, CA | none |
 | Where city items are | Street addresses in the item text, geocoded with the [US Census Geocoder](https://geocoding.geo.census.gov/) (`ingest/locate.ts`) | none |
 | Map tiles | [OpenStreetMap](https://www.openstreetmap.org/) (configurable via `NEXT_PUBLIC_MAP_TILES_URL`) | none |
 
 ## Local development
 
-Requires Node 22+ and Docker.
+Requires Node 22+ and Docker. The Saratoga agenda importer also uses Poppler’s `pdftotext` (`brew install poppler` or `apt install poppler-utils`).
 
 ```bash
 npm install
@@ -66,7 +66,7 @@ npm run notify -- --digest                       # emails (logs instead of sendi
 npm run gen:seed && npm run db:reset             # after editing lib/taxonomy.ts, badges or legistar.config.ts
 npm run db:types                                 # regenerate DB types after a migration
 npm run facts:report                             # which learned facts come up most (candidates for onboarding)
-npm run ingest -- --only=openstates,legistar,locations,analyze --new-areas-only --wait   # backfill states new users just joined from
+npm run ingest -- --only=openstates,legistar,civicplus,locations,analyze --new-areas-only --wait   # backfill states new users just joined from
 ```
 
 ### Advocacy campaigns
@@ -87,7 +87,7 @@ If your city publishes council agendas on Legistar (`<city>.legistar.com`), add 
 
 Add verified portrait URLs to the city's `photos` map in `ingest/legistar.config.ts`, keyed by Legistar person ID. The next officials sync writes them to `officials.photo_url`. To refresh an existing database, run `npm run ingest -- --only=officials`. Seattle uses the city roster, and Sunnyvale uses the League of Women Voters of Cupertino-Sunnyvale roster.
 
-County and other local data sources can supply `officials.photo_url` directly when they import their rosters. CivicSteps currently imports local rosters from its configured Legistar cities.
+County and other local data sources can supply `officials.photo_url` directly when they import their rosters. CivicSteps currently imports local rosters from its configured cities.
 
 ## Deploying
 
